@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard GPS Logs (แก้ไขข้อมูล)</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f7f9fc; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td {
+      border: 1px solid #ccc; padding: 8px 12px;
+      text-align: left;
+    }
+    th { background: #007bff; color: white; }
+    a.map-link {
+      color: #007bff; text-decoration: none;
+      font-weight: bold;
+    }
+    a.map-link:hover {
+      text-decoration: underline;
+    }
+    input.editable {
+      width: 95%;
+      padding: 4px 6px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button.save-btn {
+      background: #28a745;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    button.save-btn:hover {
+      background: #218838;
+    }
+  </style>
+</head>
+<body>
+  <h1>📍 ประวัติ GPS Logs (แก้ไขข้อมูล)</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>เวลา</th>
+        <th>พิกัด (ละติจูด, ลองจิจูด)</th>
+        <th>ดูแผนที่</th>
+        <th>ชื่อ-นามสกุล</th>
+        <th>เบอร์โทร</th>
+        <th>จัดการ</th>
+        <th>User-Agent</th>
+      </tr>
+    </thead>
+    <tbody id="logTableBody">
+      {% for log in logs %}
+      <tr>
+        <td>{{ log.timestamp }}</td>
+        <td>{{ log.lat }}, {{ log.lng }}</td>
+        <td><a class="map-link" href="https://www.google.com/maps?q={{ log.lat }},{{ log.lng }}" target="_blank">ดูแผนที่</a></td>
+        <td><input type="text" class="editable" value="{{ log.name | default('') }}" data-timestamp="{{ log.timestamp }}" data-field="name" /></td>
+        <td><input type="text" class="editable" value="{{ log.phone | default('') }}" data-timestamp="{{ log.timestamp }}" data-field="phone" /></td>
+        <td><button class="save-btn" data-timestamp="{{ log.timestamp }}">บันทึก</button></td>
+        <td><small>{{ log.userAgent }}</small></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+<script>
+  document.querySelectorAll('button.save-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      const timestamp = button.dataset.timestamp;
+      const row = button.closest('tr');
+      const nameInput = row.querySelector('input[data-field="name"]');
+      const phoneInput = row.querySelector('input[data-field="phone"]');
+
+      fetch('/api/update-entry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          timestamp: timestamp,
+          name: nameInput.value.trim(),
+          phone: phoneInput.value.trim()
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        alert(data.message);
+      })
+      .catch(() => {
+        alert('เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+      });
+    });
+  });
+</script>
+</body>
+</html>
